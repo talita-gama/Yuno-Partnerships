@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment Flow — Yuno</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --bg: #0D0F14;
+  --surface: #141820;
+  --surface2: #1C2130;
+  --border: #252D3D;
+  --border-light: #2E3848;
+  --text: #E8EDF5;
+  --text-muted: #6B7A99;
+  --text-dim: #3D4A63;
+  --yuno: #6C47FF;
+  --yuno-light: #8B6BFF;
+  --yuno-glow: rgba(108,71,255,0.2);
+  --auth: #00C896;
+  --auth-dim: rgba(0,200,150,0.15);
+  --settle: #F59E0B;
+  --settle-dim: rgba(245,158,11,0.12);
+  --reject: #EF4444;
+  --node-w: 100px;
+  --node-h: 64px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'IBM Plex Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 32px 24px 48px;
+}
+
+/* ── PAGE ── */
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* ── HEADER ── */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 36px;
+}
+.header-left { display: flex; flex-direction: column; gap: 6px; }
+.logo-wrap { display: flex; align-items: center; gap: 10px; }
+.logo {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 18px; font-weight: 600;
+  background: linear-gradient(135deg, #fff 30%, var(--yuno-light));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: -0.5px;
+}
+.logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--yuno); box-shadow: 0 0 10px var(--yuno); }
+.page-title {
+  font-size: 22px; font-weight: 700; letter-spacing: -0.5px; color: var(--text);
+}
+.page-sub { font-size: 13px; color: var(--text-muted); font-weight: 400; margin-top: 2px; }
+.legend {
+  display: flex; gap: 20px; align-items: center;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 16px;
+}
+.leg-item { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.leg-line { width: 28px; height: 2px; border-radius: 2px; }
+.leg-line.auth { background: var(--auth); }
+.leg-line.settle { background: var(--settle); }
+.leg-line.reject { background: var(--reject); border-top: 2px dashed var(--reject); height: 0; }
+
+/* ── SECTION ── */
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.section-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.section-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; font-weight: 600;
+  padding: 3px 10px; border-radius: 20px;
+  letter-spacing: 0.5px; text-transform: uppercase;
+}
+.badge-auth { background: var(--auth-dim); color: var(--auth); border: 1px solid rgba(0,200,150,0.3); }
+.badge-settle { background: var(--settle-dim); color: var(--settle); border: 1px solid rgba(245,158,11,0.3); }
+.section-title { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: -0.2px; }
+.section-desc { font-size: 12px; color: var(--text-muted); margin-left: auto; font-family: 'IBM Plex Mono', monospace; }
+
+/* ── DIAGRAM AREA ── */
+.diagram-area { padding: 32px 24px 28px; position: relative; }
+
+/* ── NODES ── */
+.nodes-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  position: relative;
+  gap: 0;
+}
+
+.node-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; }
+
+.node {
+  width: 100px; height: 64px;
+  background: var(--surface2);
+  border: 1.5px solid var(--border-light);
+  border-radius: 12px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 3px;
+  position: relative;
+  transition: all 0.2s;
+}
+.node:hover { border-color: var(--yuno); box-shadow: 0 0 16px var(--yuno-glow); }
+.node.yuno-node {
+  border-color: var(--yuno);
+  background: linear-gradient(135deg, rgba(108,71,255,0.15), rgba(108,71,255,0.05));
+  box-shadow: 0 0 20px var(--yuno-glow);
+}
+.node.auth-node { border-color: rgba(0,200,150,0.4); }
+.node.settle-node { border-color: rgba(245,158,11,0.4); }
+
+.node-icon { font-size: 20px; line-height: 1; }
+.node-label {
+  font-size: 10px; font-weight: 600; color: var(--text);
+  text-align: center; line-height: 1.2;
+  letter-spacing: 0.2px;
+}
+.node-sub {
+  font-size: 9px; color: var(--text-muted);
+  font-family: 'IBM Plex Mono', monospace;
+  text-align: center;
+}
+
+/* ── CONNECTOR AREA (between nodes) ── */
+.connector { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 4px; margin-top: 18px; gap: 4px; }
+
+/* ── ARROW ── */
+.arrow-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.arrow-label { font-size: 9px; color: var(--text-muted); text-align: center; line-height: 1.3; max-width: 90px; font-family: 'IBM Plex Mono', monospace; white-space: nowrap; }
+.arrow-label.auth-label { color: var(--auth); }
+.arrow-label.settle-label { color: var(--settle); }
+
+.arrow { width: 100%; display: flex; align-items: center; }
+.arrow-line { flex: 1; height: 2px; border-radius: 2px; }
+.arrow-line.auth { background: linear-gradient(90deg, var(--auth), rgba(0,200,150,0.6)); }
+.arrow-line.auth-ret { background: linear-gradient(90deg, rgba(0,200,150,0.6), var(--auth)); }
+.arrow-line.settle { background: linear-gradient(90deg, var(--settle), rgba(245,158,11,0.6)); }
+.arrow-line.settle-ret { background: linear-gradient(90deg, rgba(245,158,11,0.6), var(--settle)); }
+.arrow-head { width:0; height:0; border-top:5px solid transparent; border-bottom:5px solid transparent; flex-shrink:0; }
+.arrow-head.right.auth { border-left:7px solid var(--auth); }
+.arrow-head.right.settle { border-left:7px solid var(--settle); }
+.arrow-head.left.auth { border-right:7px solid var(--auth); }
+.arrow-head.left.settle { border-right:7px solid var(--settle); }
+
+/* Two arrows stacked */
+.arrows-stack { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+
+/* ── STEP NUMBERS ── */
+.step-num {
+  position: absolute; top: -8px; right: -8px;
+  width: 18px; height: 18px; border-radius: 50%;
+  font-size: 9px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'IBM Plex Mono', monospace;
+  z-index: 2;
+}
+.step-num.auth { background: var(--auth); color: #0D0F14; }
+.step-num.settle { background: var(--settle); color: #0D0F14; }
+
+/* ── MESSAGE FLOW TABLE ── */
+.flow-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.flow-table th {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; font-weight: 500; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.8px;
+  padding: 8px 14px; text-align: left;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.flow-table td {
+  font-size: 12px; padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.flow-table tr:last-child td { border-bottom: none; }
+.flow-table tr:hover td { background: rgba(255,255,255,0.02); }
+.td-step {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; font-weight: 600;
+  width: 40px;
+}
+.td-step.auth { color: var(--auth); }
+.td-step.settle { color: var(--settle); }
+.td-from, .td-to { font-size: 11px; font-weight: 600; color: var(--text); width: 120px; }
+.td-dir { color: var(--text-dim); font-size: 16px; width: 30px; text-align: center; }
+.td-msg { font-size: 12px; color: var(--text); }
+.td-msg span { font-family: 'IBM Plex Mono', monospace; font-size: 10px; background: var(--surface2); padding: 2px 6px; border-radius: 4px; margin-left: 6px; color: var(--text-muted); }
+.td-timing { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text-muted); text-align: right; width: 80px; }
+.pill-small {
+  display: inline-block; padding: 2px 7px; border-radius: 4px;
+  font-size: 10px; font-weight: 600; font-family: 'IBM Plex Mono', monospace;
+}
+.pill-auth { background: var(--auth-dim); color: var(--auth); }
+.pill-settle { background: var(--settle-dim); color: var(--settle); }
+.pill-reject { background: rgba(239,68,68,0.1); color: var(--reject); }
+
+/* ── SEPARATOR ── */
+.sep {
+  height: 1px; background: var(--border);
+  margin: 4px 0; display: flex; align-items: center;
+  padding: 0 14px; gap: 10px;
+}
+.sep-label { font-size: 10px; font-family: 'IBM Plex Mono', monospace; color: var(--text-dim); background: var(--surface); padding: 0 6px; white-space: nowrap; }
+
+/* ── TIMELINE BAR ── */
+.timeline { display: flex; align-items: center; gap: 0; padding: 0 24px 20px; }
+.tl-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tl-dot { width: 10px; height: 10px; border-radius: 50%; }
+.tl-dot.auth { background: var(--auth); box-shadow: 0 0 8px var(--auth); }
+.tl-dot.settle { background: var(--settle); box-shadow: 0 0 8px var(--settle); }
+.tl-dot.inactive { background: var(--border); }
+.tl-line { flex: 1; height: 2px; }
+.tl-line.auth { background: var(--auth); opacity: 0.4; }
+.tl-line.settle { background: var(--settle); opacity: 0.4; }
+.tl-label { font-size: 9px; font-family: 'IBM Plex Mono', monospace; color: var(--text-muted); margin-top: 2px; text-align: center; }
+.tl-time { font-size: 10px; font-weight: 600; color: var(--text); }
+
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo-wrap">
+        <div class="logo-dot"></div>
+        <div class="logo">yuno</div>
+      </div>
+      <div class="page-title">Payment Flow</div>
+      <div class="page-sub">Authorization &amp; Settlement — End-to-end message architecture</div>
+    </div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-line auth"></div> Authorization</div>
+      <div class="leg-item"><div class="leg-line settle"></div> Settlement</div>
+      <div class="leg-item">
+        <div style="width:28px;height:0;border-top:2px dashed #EF4444;border-radius:2px;"></div>
+        Reject / Error
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SECTION 1: AUTORIZAÇÃO ═══════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge badge-auth">01</span>
+      <span class="section-title">Authorization Flow</span>
+      <span class="section-desc">real-time · ~1–3 sec</span>
+    </div>
+
+    <div class="diagram-area">
+      <!-- NODES ROW -->
+      <div class="nodes-row">
+
+        <!-- Cardholder -->
+        <div class="node-wrap">
+          <div class="node auth-node">
+            <div class="step-num auth">1</div>
+            <div class="node-icon">👤</div>
+            <div class="node-label">Cardholder</div>
+            <div class="node-sub">checkout</div>
+          </div>
+        </div>
+
+        <!-- Arrow 1→2 -->
+        <div class="connector">
+          <div class="arrows-stack">
+            <div class="arrow-wrap">
+              <div class="arrow-label auth-label">Auth Request</div>
+              <div class="arrow">
+                <div class="arrow-line auth"></div>
+                <div class="arrow-head right auth"></div>
+              </div>
+            </div>
+            <div class="arrow-wrap">
+              <div class="arrow">
+                <div class="arrow-head left auth"></div>
+                <div class="arrow-line auth-ret"></div>
+              </div>
+              <div class="arrow-label auth-label">Auth Response</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Merchant -->
+        <div class="node-wrap">
+          <div class="node auth-node">
+            <div class="step-num auth">2</div>
+            <div class="node-icon">🏪</div>
+            <div class="node-label">Merchant</div>
+            <div class="node-sub">e-commerce</div>
+          </div>
+        </div>
+
+        <!-- Arrow 2→3 -->
+        <div class="connector">
+          <div class="arrows-stack">
+            <div class="arrow-wrap">
+              <div class="arrow-label auth-label">Payment Req</div>
+              <div class="arrow">
+                <div class="arrow-line auth"></div>
+                <div class="arrow-head right auth"></div>
+              </div>
+            </div>
+            <div class="arrow-wrap">
+              <div class="arrow">
+                <div class="arrow-head left auth"></div>
+                <div class="arrow-line auth-ret"></div>
+              </div>
+              <div class="arrow-label auth-label">Decision</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Yuno -->
+        <div class="node-wrap">
+          <div class="node yuno-node">
+            <div class="step-num auth">3</div>
+            <div class="node-icon">⚡</div>
+            <div class="node-label">Yuno</div>
+            <div class="node-sub">orchestration</div>
+          </div>
+        </div>
+
+        <!-- Arrow 3→4 -->
+        <div class="connector">
+          <div class="arrows-stack">
+            <div class="arrow-wrap">
+              <div class="arrow-label auth-label">Auth Msg</div>
+              <div class="arrow">
+                <div class="arrow-line auth"></div>
+                <div class="arrow-head right auth"></div>
+              </div>
+            </div>
+            <div class="arrow-wrap">
+              <div class="arrow">
+                <div class="arrow-head left auth"></div>
+                <div class="arrow-line auth-ret"></div>
+              </div>
+              <div class="arrow-label auth-label">Auth Result</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PSP -->
+        <div class="node-wrap">
+          <div class="node auth-node">
+            <div class="step-num auth">4</div>
+            <div class="node-icon">🔀</div>
+            <div class="node-label">PSP</div>
+            <div class="node-sub">payment svc</div>
+          </div>
+        </div>
+
+        <!-- Arrow 4→5 -->
+        <div class="connector">
+          <div class="arrows-stack">
+            <div class="arrow-wrap">
+              <div class="arrow-label auth-label">ISO 8583</div>
+              <div class="arrow">
+                <div class="arrow-line auth"></div>
+                <div class="arrow-head right auth"></div>
+              </div>
+            </div>
+            <div class="arrow-wrap">
+              <div class="arrow">
+                <div class="arrow-head left auth"></div>
+                <div class="arrow-line auth-ret"></div>
+              </div>
+              <div class="arrow-label auth-label">0110 resp</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Acquirer -->
+        <div class="node-wrap">
+          <div class="node auth-node">
+            <div class="step-num auth">5</div>
+            <div class="node-icon">🏦</div>
+            <div class="node-label">Acquirer</div>
+            <div class="node-sub">acquiring bank</div>
+          </div>
+        </div>
+
+        <!-- Arrow 5→6 -->
+        <div class="connector">
+          <div class="arrows-stack">
+            <div class="arrow-wrap">
+              <div class="arrow-label auth-label">Auth Req</div>
+              <div class="arrow">
+                <div class="arrow-line auth"></div>
+                <div class="arrow-head right auth"></div>
+              </div>
+            </div>
+            <div class="arrow-wrap">
+              <div class="arrow">
+                <div class="arrow-head left auth"></div>
+                <div class="arrow-line auth-ret"></div>
+              </div>
+              <div class="arrow-label auth-label">Auth Resp</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Schemes -->
+        <div class="node-wrap">
+          <div class="node auth-node">
+            <div class="step-num auth">6</div>
+            <div class="node-icon">🔁</div>
+            <div class="node-label">Schemes</div>
+            <div class="node-sub">Visa / MC</div>
+          </div>
+        </div>
+
+        <!-- Arrow 6→7 -->
+        <div class="connector">
+          <div class="arrows-stack">
+            <div class="arrow-wrap">
+              <div class="arrow-label auth-label">Auth Fwd</div>
+              <div class="arrow">
+                <div class="arrow-line auth"></div>
+                <div class="arrow-head right auth"></div>
+              </div>
+            </div>
+            <div class="arrow-wrap">
+              <div class="arrow">
+                <div class="arrow-head left auth"></div>
+                <div class="arrow-line auth-ret"></div>
+              </div>
+              <div class="arrow-label auth-label">Approve / Decline</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Issuer -->
+        <div class="node-wrap">
+          <div class="node auth-node">
+            <div class="step-num auth">7</div>
+            <div class="node-icon">💳</div>
+            <div class="node-label">Issuer</div>
+            <div class="node-sub">issuing bank</div>
+          </div>
+        </div>
+
+      </div><!-- /nodes-row -->
+
+      <!-- TIMELINE -->
+      <div style="display:flex; align-items:center; gap:0; margin-top:28px; padding:0 50px;">
+        <div style="display:flex;align-items:center;gap:0;width:100%;">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--auth);box-shadow:0 0 8px var(--auth);"></div>
+            <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);">t=0</div>
+          </div>
+          <div style="flex:1;height:2px;background:linear-gradient(90deg,var(--auth),rgba(0,200,150,0.3));"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--auth);"></div>
+            <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);">~100ms</div>
+          </div>
+          <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(0,200,150,0.5),rgba(0,200,150,0.3));"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--auth);"></div>
+            <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);">~500ms</div>
+          </div>
+          <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(0,200,150,0.3),rgba(0,200,150,0.2));"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--auth);"></div>
+            <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);">~1s</div>
+          </div>
+          <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(0,200,150,0.2),rgba(0,200,150,0.5));"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--auth);box-shadow:0 0 8px var(--auth);"></div>
+            <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--auth);">✓ Approved</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MESSAGE TABLE -->
+    <table class="flow-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>From</th>
+          <th></th>
+          <th>To</th>
+          <th>Message / Event</th>
+          <th style="text-align:right;">Timing</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-step auth">01</td>
+          <td class="td-from">Cardholder</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">Merchant</td>
+          <td class="td-msg">Initiates checkout, enters card details <span>PAN / CVV / Exp</span></td>
+          <td class="td-timing">t = 0</td>
+        </tr>
+        <tr>
+          <td class="td-step auth">02</td>
+          <td class="td-from">Merchant</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">Yuno</td>
+          <td class="td-msg">Sends Payment Request via API <span>POST /payments</span></td>
+          <td class="td-timing">~50ms</td>
+        </tr>
+        <tr>
+          <td class="td-step auth">03</td>
+          <td class="td-from">Yuno</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">PSP</td>
+          <td class="td-msg">Orchestrates routing, applies rules, tokenizes and forwards <span>smart routing</span></td>
+          <td class="td-timing">~80ms</td>
+        </tr>
+        <tr>
+          <td class="td-step auth">04</td>
+          <td class="td-from">PSP</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">Acquirer</td>
+          <td class="td-msg">Sends Authorization Request Message <span>ISO 8583 0100</span></td>
+          <td class="td-timing">~120ms</td>
+        </tr>
+        <tr>
+          <td class="td-step auth">05</td>
+          <td class="td-from">Acquirer</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">Scheme</td>
+          <td class="td-msg">Forwards to card network <span>Visa / Mastercard</span></td>
+          <td class="td-timing">~200ms</td>
+        </tr>
+        <tr>
+          <td class="td-step auth">06</td>
+          <td class="td-from">Scheme</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">Issuer</td>
+          <td class="td-msg">Forwards to issuing bank for balance and fraud check <span>0100 fwd</span></td>
+          <td class="td-timing">~400ms</td>
+        </tr>
+        <tr>
+          <td class="td-step auth">07</td>
+          <td class="td-from">Issuer</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">Scheme</td>
+          <td class="td-msg">Returns authorization decision <span class="pill-small pill-auth">APPROVED</span> <span class="pill-small pill-reject">DECLINED</span> <span>0110 resp</span></td>
+          <td class="td-timing">~700ms</td>
+        </tr>
+        <tr>
+          <td class="td-step auth">08</td>
+          <td class="td-from">Scheme → Acquirer</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">PSP → Yuno</td>
+          <td class="td-msg">Response propagates back through the chain to Merchant and Cardholder</td>
+          <td class="td-timing">~1–3s</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════ SECTION 2: LIQUIDAÇÃO ═══════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge badge-settle">02</span>
+      <span class="section-title">Settlement Flow</span>
+      <span class="section-desc">batch · T+1 / T+2</span>
+    </div>
+
+    <div class="diagram-area">
+      <!-- NODES ROW SETTLEMENT -->
+      <div class="nodes-row">
+
+        <!-- Merchant -->
+        <div class="node-wrap">
+          <div class="node settle-node">
+            <div class="step-num settle">A</div>
+            <div class="node-icon">🏪</div>
+            <div class="node-label">Merchant</div>
+            <div class="node-sub">receives funds</div>
+          </div>
+        </div>
+
+        <!-- Arrow A←B -->
+        <div class="connector">
+          <div class="arrows-stack">
+            <div class="arrow-wrap">
+              <div class="arrow">
+                <div class="arrow-head left settle"></div>
+                <div class="arrow-line settle-ret"></div>
+              </div>
+              <div class="arrow-label settle-label">Net Settlement</div>
+            </div>
+            <div class="arrow-wrap">
+              <div class="arrow-label settle-label">Relatório recon.</div>
+              <div class="arrow">
+                <div class="arrow-line settle"></div>
+                <div class="arrow-head right settle"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Yuno -->
+        <div class="node-wrap">
+          <div class="node yuno-node">
+            <div class="step-num settle">B</div>
+            <div class="node-icon">⚡</div>
+            <div class="node-label">Yuno</div>
+            <div class="node-sub">reconciliation</div>
+          </div>
+        </div>
+
+        <!-- Arrow B↔C -->
+        <div class="connector">
+          <div class="arrows-stack">
+            <div class="arrow-wrap">
+              <div class="arrow-label settle-label">Settlement File</div>
+              <div class="arrow">
+                <div class="arrow-line settle"></div>
+                <div class="arrow-head right settle"></div>
+              </div>
+            </div>
+            <div class="arrow-wrap">
+              <div class="arrow">
+                <div class="arrow-head left settle"></div>
+                <div class="arrow-line settle-ret"></div>
+              </div>
+              <div class="arrow-label settle-label">Reconciled Data</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PSP -->
+        <div class="node-wrap">
+          <div class="node settle-node">
+            <div class="step-num settle">C</div>
+            <div class="node-icon">🔀</div>
+            <div class="node-label">PSP</div>
+            <div class="node-sub">batch process</div>
+          </div>
+        </div>
+
+        <!-- Arrow C↔D -->
+        <div class="connector">
+          <div class="arrows-stack">
+            <div class="arrow-wrap">
+              <div class="arrow-label settle-label">Clearing File</div>
+              <div class="arrow">
+                <div class="arrow-line settle"></div>
+                <div class="arrow-head right settle"></div>
+              </div>
+            </div>
+            <div class="arrow-wrap">
+              <div class="arrow">
+                <div class="arrow-head left settle"></div>
+                <div class="arrow-line settle-ret"></div>
+              </div>
+              <div class="arrow-label settle-label">Net Position</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Acquirer -->
+        <div class="node-wrap">
+          <div class="node settle-node">
+            <div class="step-num settle">D</div>
+            <div class="node-icon">🏦</div>
+            <div class="node-label">Acquirer</div>
+            <div class="node-sub">settlement</div>
+          </div>
+        </div>
+
+        <!-- Arrow D↔E -->
+        <div class="connector">
+          <div class="arrows-stack">
+            <div class="arrow-wrap">
+              <div class="arrow-label settle-label">Interchange</div>
+              <div class="arrow">
+                <div class="arrow-line settle"></div>
+                <div class="arrow-head right settle"></div>
+              </div>
+            </div>
+            <div class="arrow-wrap">
+              <div class="arrow">
+                <div class="arrow-head left settle"></div>
+                <div class="arrow-line settle-ret"></div>
+              </div>
+              <div class="arrow-label settle-label">Net Funds</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Schemes -->
+        <div class="node-wrap">
+          <div class="node settle-node">
+            <div class="step-num settle">E</div>
+            <div class="node-icon">🔁</div>
+            <div class="node-label">Schemes</div>
+            <div class="node-sub">clearing</div>
+          </div>
+        </div>
+
+        <!-- Arrow E↔F -->
+        <div class="connector">
+          <div class="arrows-stack">
+            <div class="arrow-wrap">
+              <div class="arrow-label settle-label">Debit Issuer</div>
+              <div class="arrow">
+                <div class="arrow-line settle"></div>
+                <div class="arrow-head right settle"></div>
+              </div>
+            </div>
+            <div class="arrow-wrap">
+              <div class="arrow">
+                <div class="arrow-head left settle"></div>
+                <div class="arrow-line settle-ret"></div>
+              </div>
+              <div class="arrow-label settle-label">Funds Transfer</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Issuer -->
+        <div class="node-wrap">
+          <div class="node settle-node">
+            <div class="step-num settle">F</div>
+            <div class="node-icon">💳</div>
+            <div class="node-label">Issuer</div>
+            <div class="node-sub">debits account</div>
+          </div>
+        </div>
+
+      </div><!-- /nodes-row -->
+
+      <!-- SETTLEMENT TIMELINE -->
+      <div style="display:flex;align-items:center;gap:0;margin-top:28px;padding:0 50px;">
+        <div style="display:flex;align-items:center;gap:0;width:100%;">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--settle);box-shadow:0 0 8px var(--settle);"></div>
+            <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);">EOD</div>
+          </div>
+          <div style="flex:1;height:2px;background:linear-gradient(90deg,var(--settle),rgba(245,158,11,0.4));"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--settle);"></div>
+            <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);">Batch run</div>
+          </div>
+          <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(245,158,11,0.4),rgba(245,158,11,0.3));"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--settle);"></div>
+            <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);">Clearing</div>
+          </div>
+          <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(245,158,11,0.3),rgba(245,158,11,0.4));"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--settle);"></div>
+            <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);">T+1</div>
+          </div>
+          <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(245,158,11,0.4),var(--settle));"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--settle);box-shadow:0 0 8px var(--settle);"></div>
+            <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--settle);">✓ Settled T+2</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTLEMENT TABLE -->
+    <table class="flow-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>From</th>
+          <th></th>
+          <th>To</th>
+          <th>Event / File</th>
+          <th style="text-align:right;">Timing</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-step settle">A</td>
+          <td class="td-from">Acquirer</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">PSP / Yuno</td>
+          <td class="td-msg">Generates clearing file with all transactions of the day <span>EOD batch</span></td>
+          <td class="td-timing">T+0 EOD</td>
+        </tr>
+        <tr>
+          <td class="td-step settle">B</td>
+          <td class="td-from">Scheme</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">Acquirer</td>
+          <td class="td-msg">Processes interchange, calculates net position per institution <span>clearing</span></td>
+          <td class="td-timing">T+0 night</td>
+        </tr>
+        <tr>
+          <td class="td-step settle">C</td>
+          <td class="td-from">Scheme</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">Issuer</td>
+          <td class="td-msg">Debits issuer account for value of authorized transactions <span>debit msg</span></td>
+          <td class="td-timing">T+1</td>
+        </tr>
+        <tr>
+          <td class="td-step settle">D</td>
+          <td class="td-from">Scheme</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">Acquirer</td>
+          <td class="td-msg">Transfers net funds (minus interchange fee) to acquirer <span>net transfer</span></td>
+          <td class="td-timing">T+1</td>
+        </tr>
+        <tr>
+          <td class="td-step settle">E</td>
+          <td class="td-from">Acquirer</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">PSP</td>
+          <td class="td-msg">Passes funds to PSP after deducting MDR and acquiring fees <span>settlement file</span></td>
+          <td class="td-timing">T+1 / T+2</td>
+        </tr>
+        <tr>
+          <td class="td-step settle">F</td>
+          <td class="td-from">PSP / Yuno</td>
+          <td class="td-dir">→</td>
+          <td class="td-to">Merchant</td>
+          <td class="td-msg">Settles to merchant via bank transfer, deducting Yuno fees <span class="pill-small pill-settle">SETTLED</span></td>
+          <td class="td-timing">T+2</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- FEES BREAKDOWN -->
+    <div style="padding:16px 24px 20px; border-top:1px solid var(--border); display:flex; gap:12px; flex-wrap:wrap;">
+      <div style="background:var(--surface2);border:1px solid var(--border-light);border-radius:10px;padding:12px 18px;flex:1;min-width:180px;">
+        <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Interchange Fee</div>
+        <div style="font-size:13px;font-weight:600;color:var(--text);">Issuer ← Acquirer</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Paid by acquirer to issuer via scheme</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border-light);border-radius:10px;padding:12px 18px;flex:1;min-width:180px;">
+        <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Scheme Fee</div>
+        <div style="font-size:13px;font-weight:600;color:var(--text);">Scheme ← Acquirer</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Network fee charged by the card scheme</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border-light);border-radius:10px;padding:12px 18px;flex:1;min-width:180px;">
+        <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">MDR (Merchant Discount Rate)</div>
+        <div style="font-size:13px;font-weight:600;color:var(--text);">Acquirer ← Merchant</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Fee charged to merchant for payment processing</div>
+      </div>
+      <div style="background:linear-gradient(135deg,rgba(108,71,255,0.12),rgba(108,71,255,0.05));border:1px solid rgba(108,71,255,0.3);border-radius:10px;padding:12px 18px;flex:1;min-width:180px;">
+        <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--yuno-light);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Yuno Revshare</div>
+        <div style="font-size:13px;font-weight:600;color:var(--text);">Yuno ← PSP / Acquirer</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">% of TPV per referred merchant</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
